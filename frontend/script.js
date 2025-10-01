@@ -28,8 +28,13 @@ function setupEventListeners() {
     chatInput.addEventListener('keypress', (e) => {
         if (e.key === 'Enter') sendMessage();
     });
-    
-    
+
+    // New chat button
+    const newChatButton = document.getElementById('newChatButton');
+    if (newChatButton) {
+        newChatButton.addEventListener('click', startNewChat);
+    }
+
     // Suggested questions
     document.querySelectorAll('.suggested-item').forEach(button => {
         button.addEventListener('click', (e) => {
@@ -122,10 +127,34 @@ function addMessage(content, type, sources = null, isWelcome = false) {
     let html = `<div class="message-content">${displayContent}</div>`;
     
     if (sources && sources.length > 0) {
+        // Format sources with clickable links as badges
+        const formattedSources = sources.map(source => {
+            // Extract lesson number if present
+            const lessonMatch = source.text.match(/Lesson (\d+)/);
+            const lessonNum = lessonMatch ? lessonMatch[1] : null;
+
+            // Shorten course name if too long
+            let displayText = source.text;
+            if (displayText.length > 60) {
+                const parts = displayText.split(' - ');
+                if (parts.length === 2) {
+                    // Show abbreviated course name + lesson
+                    const courseName = parts[0].length > 30 ? parts[0].substring(0, 30) + '...' : parts[0];
+                    displayText = `${courseName} - ${parts[1]}`;
+                }
+            }
+
+            if (source.link) {
+                return `<span class="source-badge clickable" onclick="window.open('${source.link}', '_blank')" title="${escapeHtml(source.text)}">${escapeHtml(displayText)}</span>`;
+            } else {
+                return `<span class="source-badge" title="${escapeHtml(source.text)}">${escapeHtml(displayText)}</span>`;
+            }
+        }).join('');
+
         html += `
             <details class="sources-collapsible">
                 <summary class="sources-header">Sources</summary>
-                <div class="sources-content">${sources.join(', ')}</div>
+                <div class="sources-content">${formattedSources}</div>
             </details>
         `;
     }
@@ -150,6 +179,18 @@ async function createNewSession() {
     currentSessionId = null;
     chatMessages.innerHTML = '';
     addMessage('Welcome to the Course Materials Assistant! I can help you with questions about courses, lessons and specific content. What would you like to know?', 'assistant', null, true);
+}
+
+function startNewChat() {
+    // Clear current session and chat
+    currentSessionId = null;
+    chatMessages.innerHTML = '';
+
+    // Show welcome message
+    addMessage('Welcome to the Course Materials Assistant! I can help you with questions about courses, lessons and specific content. What would you like to know?', 'assistant', null, true);
+
+    // Focus on input for user convenience
+    chatInput.focus();
 }
 
 // Load course statistics
